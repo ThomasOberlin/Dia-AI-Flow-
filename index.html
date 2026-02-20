@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIA — Motor IA · Flujo de Decisión</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --red:#E31E24; --red-dim:rgba(227,30,36,0.12); --red-glow:rgba(227,30,36,0.3);
+  --bg:#0d0d0f; --bg2:#131316; --bg3:#1a1a1f; --bg4:#212127;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  --text:#f0f0f2; --text2:#8888a0; --text3:#45455a;
+  --green:#00d68f; --green-dim:rgba(0,214,143,0.1); --green-glow:rgba(0,214,143,0.3);
+  --amber:#f59e0b; --amber-dim:rgba(245,158,11,0.1); --amber-glow:rgba(245,158,11,0.25);
+  --blue:#4a9eff; --blue-dim:rgba(74,158,255,0.1); --blue-glow:rgba(74,158,255,0.3);
+  --purple:#a78bfa; --purple-dim:rgba(167,139,250,0.1); --purple-glow:rgba(167,139,250,0.3);
+  --teal:#2dd4bf; --teal-dim:rgba(45,212,191,0.1); --teal-glow:rgba(45,212,191,0.3);
+  --mono:'JetBrains Mono',monospace; --display:'Syne',sans-serif;
+}
+body{ font-family:var(--display); background:var(--bg); color:var(--text); font-size:13px; min-height:100vh; overflow-x:hidden; }
+body::before{ content:'';position:fixed;inset:0;z-index:0;pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E"); opacity:.5; }
+.page{position:relative;z-index:1;padding:1.5rem 1.75rem;max-width:1600px;margin:0 auto;}
+.page-header{ display:flex;justify-content:space-between;align-items:flex-start; margin-bottom:1.75rem;padding-bottom:1.25rem; border-bottom:1px solid var(--border); }
+.page-title{font-size:1.25rem;font-weight:800;letter-spacing:0.5px;margin-bottom:0.25rem;}
+.page-subtitle{font-size:0.75rem;color:var(--text2);font-family:var(--mono);letter-spacing:0.5px;}
+.header-right-group{ display:flex; flex-direction:column; align-items:flex-end; gap:0.75rem; }
+.page-legend{ display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap; font-size:0.68rem;font-family:var(--mono);color:var(--text2); }
+.legend-item{display:flex;align-items:center;gap:0.5rem;}
+.legend-swatch{width:10px;height:10px;border-radius:2px;}
+.lang-toggle{ display:flex; gap:2px; background:var(--bg4); border-radius:6px; padding:2px; }
+.lang-btn{ padding:0.25rem 0.625rem; border-radius:4px; font-size:0.68rem; font-family:var(--mono); font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--text3); transition:all 0.15s; letter-spacing:0.5px; }
+.lang-btn.active{ background:var(--bg2); color:var(--text); }
+.instruction{ background:rgba(74,158,255,0.06); border:1px solid rgba(74,158,255,0.15); border-radius:8px;padding:.625rem 1rem; font-size:.75rem;color:var(--blue); font-family:var(--mono);letter-spacing:.3px; margin-bottom:1.5rem; display:flex;align-items:center;gap:.625rem; }
+.flow-layout{ display:grid; grid-template-columns:280px 1fr 300px; gap:0; min-height:680px; position:relative; }
+.col-label{ font-size:.62rem;font-weight:700;letter-spacing:2.5px; text-transform:uppercase;color:var(--text3); margin-bottom:1rem; display:flex;align-items:center;gap:.625rem; }
+.col-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.left-col{padding-right:1.5rem;}
+.sku-card{ background:var(--bg2);border:1.5px solid var(--border); border-radius:10px;padding:.875rem;margin-bottom:.625rem; cursor:pointer;transition:all .2s;position:relative; overflow:hidden; }
+.sku-card::before{ content:'';position:absolute;inset:0; background:linear-gradient(135deg,transparent 60%,rgba(255,255,255,.02)); pointer-events:none; }
+.sku-card:hover{border-color:var(--border2);background:var(--bg3);transform:translateX(2px);}
+.sku-card.active{ border-color:var(--red);background:var(--red-dim); box-shadow:0 0 20px var(--red-glow),inset 0 0 20px rgba(227,30,36,.04); }
+.sku-card.active::after{ content:'▶';position:absolute;right:.75rem;top:50%;transform:translateY(-50%); color:var(--red);font-size:.75rem; }
+.sku-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem;}
+.sku-name{font-size:.85rem;font-weight:700;line-height:1.3;}
+.sku-category{font-size:.62rem;color:var(--text2);margin-top:.125rem;font-family:var(--mono);}
+.risk-badge{ font-size:.62rem;font-family:var(--mono);font-weight:600; padding:.15rem .5rem;border-radius:4px;white-space:nowrap;flex-shrink:0; }
+.risk-critical{background:var(--red-dim);color:var(--red);border:1px solid rgba(227,30,36,.25);}
+.risk-high{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,.2);}
+.risk-medium{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(74,158,255,.2);}
+.sku-prob-row{margin-bottom:.5rem;}
+.sku-prob-label{ display:flex;justify-content:space-between; font-size:.65rem;color:var(--text2);font-family:var(--mono); margin-bottom:.25rem; }
+.prob-val{font-weight:600;}
+.prob-bar-wrap{background:var(--bg4);border-radius:2px;height:4px;overflow:hidden;}
+.prob-bar{height:100%;border-radius:2px;transition:width .6s ease;}
+.sku-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.375rem;margin-top:.5rem;}
+.sku-stat-val{font-family:var(--mono);font-size:.8rem;font-weight:500;}
+.sku-stat-lbl{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-top:.1rem;}
+.store-clusters-strip{ margin-top:1.25rem; background:var(--bg2);border:1px solid var(--border); border-radius:10px;padding:.875rem; }
+.store-cluster-title{ font-size:.62rem;font-weight:600;letter-spacing:1.5px; text-transform:uppercase;color:var(--text3);margin-bottom:.75rem; }
+.store-cluster-row{ display:flex;align-items:center;gap:.625rem; margin-bottom:.5rem;font-size:.72rem; padding:.375rem .5rem;border-radius:6px; transition:background .15s; }
+.store-cluster-row.lit{background:rgba(74,158,255,.08);}
+.sc-dot{ width:28px;height:28px;border-radius:6px; display:flex;align-items:center;justify-content:center; font-size:.7rem;flex-shrink:0;font-weight:700; transition:all .3s; }
+.sc-info{flex:1;}
+.sc-name{font-weight:600;margin-bottom:.1rem;}
+.sc-meta{font-size:.65rem;color:var(--text2);font-family:var(--mono);}
+.sc-match{ font-family:var(--mono);font-size:.72rem;font-weight:600; transition:color .3s; }
+.centre-col{ position:relative; padding:0 1.5rem; display:flex;flex-direction:column; }
+.flow-svg{ position:absolute;inset:0;pointer-events:none;z-index:1; overflow:visible; }
+.nodes-container{ position:relative;z-index:2; display:flex;flex-direction:column; gap:0;padding-top:2rem; }
+.ml-node{ background:var(--bg2);border:1.5px solid var(--border); border-radius:12px;padding:1rem 1.25rem; margin-bottom:1rem; position:relative;transition:all .3s; }
+.ml-node.active{ border-color:var(--node-color, var(--blue)); box-shadow:0 0 24px var(--node-glow, var(--blue-glow)); background:var(--bg3); }
+.ml-node.active .node-icon-wrap{ background:var(--node-color, var(--blue)); box-shadow:0 0 12px var(--node-glow, var(--blue-glow)); }
+.ml-node.active .node-name{color:var(--node-color, var(--blue));}
+.ml-node.idle{opacity:.45;}
+.node-header{display:flex;align-items:center;gap:.75rem;margin-bottom:.625rem;}
+.node-icon-wrap{ width:32px;height:32px;border-radius:8px; background:var(--bg4); display:flex;align-items:center;justify-content:center; font-size:.9rem;flex-shrink:0;transition:all .3s; }
+.node-name{font-size:.8rem;font-weight:700;transition:color .3s;}
+.node-tag{ margin-left:auto;font-size:.6rem;font-family:var(--mono); padding:.15rem .5rem;border-radius:4px; background:var(--bg4);color:var(--text3);border:1px solid var(--border); }
+.node-body{padding-left:2.75rem;}
+.node-desc{font-size:.72rem;color:var(--text2);margin-bottom:.5rem;line-height:1.5;}
+.node-readout{ font-family:var(--mono);font-size:.7rem; background:var(--bg4);border:1px solid var(--border); border-radius:6px;padding:.5rem .75rem; display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem; opacity:0;transform:translateY(4px); transition:opacity .4s,transform .4s; }
+.ml-node.active .node-readout{opacity:1;transform:translateY(0);}
+.node-readout.wide{grid-template-columns:1fr 1fr;}
+.nr-item{}
+.nr-val{font-weight:600;margin-bottom:.1rem;}
+.nr-lbl{font-size:.6rem;color:var(--text3);letter-spacing:.3px;}
+.nr-val.green{color:var(--green);} .nr-val.red{color:var(--red);} .nr-val.amber{color:var(--amber);} .nr-val.blue{color:var(--blue);} .nr-val.purple{color:var(--purple);}
+.node-connector{ position:absolute; width:8px;height:8px;border-radius:50%; background:var(--border2); transition:background .3s,box-shadow .3s; }
+.node-connector.left{left:-5px;top:50%;transform:translateY(-50%);}
+.node-connector.right{right:-5px;top:50%;transform:translateY(-50%);}
+.ml-node.active .node-connector{ background:var(--node-color, var(--blue)); box-shadow:0 0 8px var(--node-glow, var(--blue-glow)); }
+.right-col{padding-left:1.5rem;}
+.cluster-canvas{ position:relative; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--bg2); margin-bottom:.875rem; }
+.cluster-canvas-header{ padding:.625rem .875rem;border-bottom:1px solid var(--border); font-size:.65rem;font-weight:600;letter-spacing:1.5px; text-transform:uppercase;color:var(--text3); display:flex;justify-content:space-between;align-items:center; }
+.cluster-count{ font-family:var(--mono);font-size:.68rem; color:var(--text2);font-weight:400;letter-spacing:0;text-transform:none; }
+.bubble-area{position:relative;height:165px;}
+.bubble{ position:absolute;border-radius:50%; display:flex;align-items:center;justify-content:center; cursor:pointer;transition:all .4s cubic-bezier(.34,1.56,.64,1); border:1.5px solid transparent; }
+.bubble:hover{transform:scale(1.08)!important;}
+.bubble.matched{ border-color:var(--match-color,var(--green)); box-shadow:0 0 18px var(--match-glow,var(--green-glow)); animation:bubblePulse 1.8s ease-in-out infinite; }
+@keyframes bubblePulse{ 0%,100%{box-shadow:0 0 18px var(--match-glow,var(--green-glow));} 50%{box-shadow:0 0 32px var(--match-glow,var(--green-glow)),0 0 6px var(--match-color,var(--green));} }
+.bubble-label{ font-size:.58rem;font-weight:700;text-align:center; line-height:1.2;padding:.1rem; color:rgba(255,255,255,.85); pointer-events:none;user-select:none; }
+.segment-list{ background:var(--bg2);border:1px solid var(--border); border-radius:10px;overflow:hidden; margin-bottom:.875rem; }
+.segment-row{ padding:.625rem .875rem;border-bottom:1px solid var(--border); display:flex;align-items:center;gap:.75rem; transition:background .2s; }
+.segment-row:last-child{border-bottom:none;}
+.segment-row.matched{background:rgba(0,214,143,.05);}
+.segment-icon{ width:26px;height:26px;border-radius:6px; display:flex;align-items:center;justify-content:center; font-size:.7rem;flex-shrink:0; }
+.seg-body{flex:1;min-width:0;}
+.seg-name{font-size:.75rem;font-weight:600;}
+.seg-meta{font-size:.62rem;color:var(--text2);font-family:var(--mono);}
+.seg-match-score{ font-family:var(--mono);font-size:.8rem;font-weight:600; color:var(--text3);transition:color .3s,transform .3s; }
+.segment-row.matched .seg-match-score{color:var(--green);transform:scale(1.1);}
+.result-card{ background:var(--bg2); border:1.5px solid var(--border); border-radius:12px; overflow:hidden; margin-top:1.25rem; transform:translateY(12px); opacity:0; transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .4s,border-color .3s,box-shadow .3s; }
+.result-card.show{ transform:translateY(0);opacity:1; border-color:var(--green); box-shadow:0 0 28px var(--green-glow); }
+.result-card-header{ background:linear-gradient(135deg,rgba(0,214,143,.1),rgba(0,214,143,.04)); padding:.875rem 1.125rem; border-bottom:1px solid rgba(0,214,143,.15); display:flex;justify-content:space-between;align-items:center; }
+.result-label{ font-size:.62rem;font-weight:700;letter-spacing:2px; text-transform:uppercase;color:var(--green); }
+.result-coc{ font-family:var(--mono);font-size:1.5rem;font-weight:600; color:var(--green);line-height:1; }
+.result-coc-label{font-size:.6rem;color:var(--text3);text-align:right;margin-top:.15rem;}
+.result-body{padding:.875rem 1.125rem;}
+.result-strategy{font-size:.95rem;font-weight:700;margin-bottom:.25rem;}
+.result-detail{font-size:.72rem;color:var(--text2);margin-bottom:.875rem;line-height:1.5;}
+.result-metrics{ display:grid;grid-template-columns:repeat(3,1fr); gap:.625rem;padding-top:.625rem; border-top:1px solid var(--border); }
+.rm-val{font-family:var(--mono);font-size:.9rem;font-weight:500;}
+.rm-lbl{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-top:.1rem;}
+.idle-hint{ position:absolute;left:50%;top:50%; transform:translate(-50%,-50%); text-align:center;pointer-events:none; transition:opacity .4s; z-index:3; }
+.idle-hint.hidden{opacity:0;}
+.idle-hint-icon{font-size:2rem;margin-bottom:.75rem;opacity:.3;}
+.idle-hint-text{font-size:.8rem;color:var(--text3); line-height:1.6;}
+.scroll-indicator{ position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%); z-index:999; display:flex; flex-direction:column; align-items:center; gap:.375rem; cursor:pointer; transition:opacity .4s; }
+.scroll-indicator.hidden{ opacity:0; pointer-events:none; }
+.scroll-indicator-label{ font-size:.62rem; font-family:var(--mono); font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--text3); background:rgba(13,13,15,.85); padding:.25rem .75rem; border-radius:20px; border:1px solid var(--border2); backdrop-filter:blur(8px); white-space:nowrap; }
+.scroll-indicator-arrow{ width:32px;height:32px; border-radius:50%; background:rgba(13,13,15,.9); border:1px solid var(--border2); backdrop-filter:blur(8px); display:flex;align-items:center;justify-content:center; animation:bounceDown 1.6s ease-in-out infinite; }
+.scroll-indicator-arrow svg{ width:14px;height:14px; stroke:var(--red);stroke-width:2; fill:none;stroke-linecap:round;stroke-linejoin:round; }
+@keyframes bounceDown{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(5px);} }
+@keyframes nodeActivate{ 0%{transform:scale(.97);} 60%{transform:scale(1.01);} 100%{transform:scale(1);} }
+.ml-node.activating{animation:nodeActivate .35s ease-out;}
+.flow-path{ fill:none;stroke-width:1.5; stroke-dasharray:var(--path-len,400); stroke-dashoffset:var(--path-len,400); opacity:0;transition:opacity .2s; }
+.flow-path.drawing{ opacity:1; animation:pathDraw .6s ease-out forwards; }
+.flow-path.drawn{ opacity:1;stroke-dashoffset:0; }
+@keyframes pathDraw{ from{stroke-dashoffset:var(--path-len,400);} to{stroke-dashoffset:0;} }
+html{ scrollbar-width:thin; scrollbar-color:#E31E24 #1a1a1f; }
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:#1a1a1f;border-radius:4px;}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#E31E24,#C41E3A);border-radius:4px;border:1px solid #0d0d0f;}
+::-webkit-scrollbar-thumb:hover{background:#ff2a30;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <div class="page-title" id="page-title">Motor IA · Flujo de Decisión en Tiempo Real</div>
+      <div class="page-subtitle" id="page-subtitle">INVENTARIO → MODELOS ML → SEGMENTOS → ESTRATEGIA ÓPTIMA · Seleccioná un SKU para ver el motor en acción</div>
+    </div>
+    <div class="header-right-group">
+      <div class="lang-toggle">
+        <button class="lang-btn active" id="btn-es" onclick="setLang('es')">ES</button>
+        <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+      </div>
+      <div class="page-legend" id="page-legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--red);"></div><span data-es="Señal de Riesgo" data-en="Risk Signal">Señal de Riesgo</span></div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--blue);"></div><span data-es="Modelo Predictivo" data-en="Predictive Model">Modelo Predictivo</span></div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--purple);"></div><span data-es="Segmentación" data-en="Segmentation">Segmentación</span></div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--amber);"></div><span data-es="Optimización" data-en="Optimization">Optimización</span></div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--green);"></div><span data-es="Acción Recomendada" data-en="Recommended Action">Acción Recomendada</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="instruction" id="instruction">
+    ↖ Hacé click en cualquier SKU para ver cómo el motor IA transforma la señal de inventario en una acción comercial precisa
+  </div>
+
+  <div class="flow-layout" id="flow-layout">
+
+    <div class="left-col">
+      <div class="col-label" id="lbl-inventory">Señales de Inventario</div>
+      <div id="sku-list"></div>
+      <div class="store-clusters-strip" id="store-clusters-strip">
+        <div class="store-cluster-title" id="lbl-affected-clusters">Clusters de Sucursales Afectadas</div>
+        <div id="store-cluster-rows"></div>
+      </div>
+    </div>
+
+    <div class="centre-col" id="centre-col">
+      <div class="col-label" id="lbl-ai-engine">Motor de Inteligencia Artificial</div>
+      <svg class="flow-svg" id="flow-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="idle-hint" id="idle-hint">
+        <div class="idle-hint-icon">⬡</div>
+        <div class="idle-hint-text" id="idle-hint-text">Los modelos están en espera.<br>Seleccioná un SKU para activar el flujo.</div>
+      </div>
+      <div class="nodes-container" id="nodes-container">
+
+        <div class="ml-node idle" id="node-1" style="--node-color:var(--red);--node-glow:var(--red-glow);">
+          <div class="node-connector left"></div><div class="node-connector right"></div>
+          <div class="node-header">
+            <div class="node-icon-wrap">📉</div>
+            <div>
+              <div class="node-name" data-es="Modelo de Demanda" data-en="Demand Model">Modelo de Demanda</div>
+              <div style="font-size:.65rem;color:var(--text2);font-family:var(--mono);">Gradient Boosting + ARIMA Ensemble</div>
+            </div>
+            <div class="node-tag" data-es="PASO 1" data-en="STEP 1">PASO 1</div>
+          </div>
+          <div class="node-body">
+            <div class="node-desc" data-es="Proyecta demanda para los próximos 7 días usando 24 meses de historial, estacionalidad, clima y eventos locales. Calcula la brecha stock–demanda." data-en="Projects demand for the next 7 days using 24 months of history, seasonality, weather and local events. Calculates the stock–demand gap.">Proyecta demanda para los próximos 7 días usando 24 meses de historial, estacionalidad, clima y eventos locales. Calcula la brecha stock–demanda.</div>
+            <div class="node-readout" id="readout-1">
+              <div class="nr-item"><div class="nr-val red" id="nr1-excess">—</div><div class="nr-lbl" data-es="UNIDADES EXCESO" data-en="EXCESS UNITS">UNIDADES EXCESO</div></div>
+              <div class="nr-item"><div class="nr-val amber" id="nr1-days">—</div><div class="nr-lbl" data-es="DÍAS RESTANTES" data-en="DAYS LEFT">DÍAS RESTANTES</div></div>
+              <div class="nr-item"><div class="nr-val" id="nr1-prob" style="color:var(--red)">—</div><div class="nr-lbl" data-es="PROB. EXCESO" data-en="OVERSTOCK PROB.">PROB. EXCESO</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ml-node idle" id="node-2" style="--node-color:var(--blue);--node-glow:var(--blue-glow);">
+          <div class="node-connector left"></div><div class="node-connector right"></div>
+          <div class="node-header">
+            <div class="node-icon-wrap">🏪</div>
+            <div>
+              <div class="node-name" data-es="Store Cluster Matching" data-en="Store Cluster Matching">Store Cluster Matching</div>
+              <div style="font-size:.65rem;color:var(--text2);font-family:var(--mono);">K-Means · Demografía + Ingreso + Tamaño</div>
+            </div>
+            <div class="node-tag" data-es="PASO 2" data-en="STEP 2">PASO 2</div>
+          </div>
+          <div class="node-body">
+            <div class="node-desc" data-es="Identifica qué arquetipos de sucursal comparten este patrón de exceso, ponderando la demografía del barrio e ingreso promedio para calibrar sensibilidad al precio." data-en="Identifies which store archetypes share this overstock pattern, weighting neighborhood demographics and average income to calibrate price sensitivity.">Identifica qué arquetipos de sucursal comparten este patrón de exceso, ponderando la demografía del barrio e ingreso promedio para calibrar sensibilidad al precio.</div>
+            <div class="node-readout" id="readout-2">
+              <div class="nr-item"><div class="nr-val blue" id="nr2-stores">—</div><div class="nr-lbl" data-es="SUCURSALES MATCH" data-en="BRANCHES MATCHED">SUCURSALES MATCH</div></div>
+              <div class="nr-item"><div class="nr-val" id="nr2-archetype" style="color:var(--blue)">—</div><div class="nr-lbl" data-es="CLUSTER DOMINANTE" data-en="DOMINANT CLUSTER">CLUSTER DOMINANTE</div></div>
+              <div class="nr-item"><div class="nr-val" id="nr2-income" style="color:var(--teal)">—</div><div class="nr-lbl" data-es="SENSIB. PRECIO" data-en="PRICE SENSIT.">SENSIB. PRECIO</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ml-node idle" id="node-3" style="--node-color:var(--purple);--node-glow:var(--purple-glow);">
+          <div class="node-connector left"></div><div class="node-connector right"></div>
+          <div class="node-header">
+            <div class="node-icon-wrap">🔗</div>
+            <div>
+              <div class="node-name" data-es="Motor de Propensión" data-en="Propensity Engine">Motor de Propensión</div>
+              <div style="font-size:.65rem;color:var(--text2);font-family:var(--mono);">Collaborative Filtering · Cosine Similarity</div>
+            </div>
+            <div class="node-tag" data-es="PASO 3" data-en="STEP 3">PASO 3</div>
+          </div>
+          <div class="node-body">
+            <div class="node-desc" data-es="Compara el perfil de compra de cada cliente contra compradores históricos del mismo producto. Genera un Propensity Score por cluster de estilo de vida." data-en="Compares each customer's purchase profile against historical buyers of the same product. Generates a Propensity Score per lifestyle cluster.">Compara el perfil de compra de cada cliente contra compradores históricos del mismo producto. Genera un Propensity Score por cluster de estilo de vida.</div>
+            <div class="node-readout" id="readout-3">
+              <div class="nr-item"><div class="nr-val purple" id="nr3-scored">—</div><div class="nr-lbl" data-es="CLIENTES SCORADOS" data-en="CLIENTS SCORED">CLIENTES SCORADOS</div></div>
+              <div class="nr-item"><div class="nr-val purple" id="nr3-auc">—</div><div class="nr-lbl" data-es="AUC MODELO" data-en="MODEL AUC">AUC MODELO</div></div>
+              <div class="nr-item"><div class="nr-val purple" id="nr3-top">—</div><div class="nr-lbl" data-es="TOP CLUSTER" data-en="TOP CLUSTER">TOP CLUSTER</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ml-node idle" id="node-4" style="--node-color:var(--teal);--node-glow:var(--teal-glow);">
+          <div class="node-connector left"></div><div class="node-connector right"></div>
+          <div class="node-header">
+            <div class="node-icon-wrap">📊</div>
+            <div>
+              <div class="node-name" data-es="Segmentación RFM" data-en="RFM Segmentation">Segmentación RFM</div>
+              <div style="font-size:.65rem;color:var(--text2);font-family:var(--mono);">Recency · Frequency · Monetary Value</div>
+            </div>
+            <div class="node-tag" data-es="PASO 4" data-en="STEP 4">PASO 4</div>
+          </div>
+          <div class="node-body">
+            <div class="node-desc" data-es="Cruza el Propensity Score con el valor RFM de cada segmento para priorizar clientes de alto valor. Evita sobrecomunicar a segmentos con baja frecuencia histórica." data-en="Crosses the Propensity Score with each segment's RFM value to prioritize high-value clients. Avoids over-communicating to segments with low historical frequency.">Cruza el Propensity Score con el valor RFM de cada segmento para priorizar clientes de alto valor. Evita sobrecomunicar a segmentos con baja frecuencia histórica.</div>
+            <div class="node-readout node-readout wide" id="readout-4">
+              <div class="nr-item"><div class="nr-val" style="color:var(--teal)" id="nr4-segment">—</div><div class="nr-lbl" data-es="SEGMENTO OBJETIVO" data-en="TARGET SEGMENT">SEGMENTO OBJETIVO</div></div>
+              <div class="nr-item"><div class="nr-val" style="color:var(--teal)" id="nr4-reach">—</div><div class="nr-lbl" data-es="ALCANCE EFECTIVO" data-en="EFFECTIVE REACH">ALCANCE EFECTIVO</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ml-node idle" id="node-5" style="--node-color:var(--amber);--node-glow:var(--amber-glow);">
+          <div class="node-connector left"></div><div class="node-connector right"></div>
+          <div class="node-header">
+            <div class="node-icon-wrap">🎲</div>
+            <div>
+              <div class="node-name" data-es="Optimizador de Descuento" data-en="Discount Optimizer">Optimizador de Descuento</div>
+              <div style="font-size:.65rem;color:var(--text2);font-family:var(--mono);">Monte Carlo · 10,000 Simulaciones</div>
+            </div>
+            <div class="node-tag" data-es="PASO 5" data-en="STEP 5">PASO 5</div>
+          </div>
+          <div class="node-body">
+            <div class="node-desc" data-es="Simula 5 estrategias de descuento contra la elasticidad de precio del segmento y la sensibilidad del cluster de tienda. Maximiza el retorno cash/cash." data-en="Simulates 5 discount strategies against segment price elasticity and store cluster sensitivity. Maximizes cash-on-cash return.">Simula 5 estrategias de descuento contra la elasticidad de precio del segmento y la sensibilidad del cluster de tienda. Maximiza el retorno cash/cash.</div>
+            <div class="node-readout node-readout wide" id="readout-5">
+              <div class="nr-item"><div class="nr-val green" id="nr5-strategy">—</div><div class="nr-lbl" data-es="ESTRATEGIA ÓPTIMA" data-en="OPTIMAL STRATEGY">ESTRATEGIA ÓPTIMA</div></div>
+              <div class="nr-item"><div class="nr-val green" id="nr5-coc">—</div><div class="nr-lbl" data-es="RETORNO CASH/CASH" data-en="CASH/CASH RETURN">RETORNO CASH/CASH</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="col-label" id="lbl-customer-universe">Universo de Clientes</div>
+      <div class="cluster-canvas" id="store-bubble-canvas">
+        <div class="cluster-canvas-header">
+          <span data-es="Clusters de Sucursales" data-en="Store Clusters">Clusters de Sucursales</span>
+          <span class="cluster-count" id="store-cluster-count" data-es="6 sucursales · 3 arquetipos" data-en="6 branches · 3 archetypes">6 sucursales · 3 arquetipos</span>
+        </div>
+        <div class="bubble-area" id="store-bubble-area"></div>
+      </div>
+      <div class="cluster-canvas" id="customer-bubble-canvas">
+        <div class="cluster-canvas-header">
+          <span data-es="Clusters de Clientes · Estilo de Vida" data-en="Customer Clusters · Lifestyle">Clusters de Clientes · Estilo de Vida</span>
+          <span class="cluster-count" data-es="16,004 clientes activos" data-en="16,004 active clients">16,004 clientes activos</span>
+        </div>
+        <div class="bubble-area" id="customer-bubble-area"></div>
+      </div>
+      <div class="segment-list" id="segment-list"></div>
+      <div class="result-card" id="result-card">
+        <div class="result-card-header">
+          <div>
+            <div class="result-label" data-es="✓ Acción Recomendada por IA" data-en="✓ AI Recommended Action">✓ Acción Recomendada por IA</div>
+            <div style="font-size:.7rem;color:var(--green);opacity:.8;margin-top:.2rem;" id="result-product-label">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="result-coc" id="result-coc-val">—</div>
+            <div class="result-coc-label" data-es="RETORNO CASH/CASH" data-en="CASH/CASH RETURN">RETORNO CASH/CASH</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-strategy" id="result-strategy-name">—</div>
+          <div class="result-detail" id="result-detail">—</div>
+          <div class="result-metrics">
+            <div><div class="rm-val green" id="rm-recovery">—</div><div class="rm-lbl" data-es="Recuperación Est." data-en="Est. Recovery">Recuperación Est.</div></div>
+            <div><div class="rm-val" id="rm-clients">—</div><div class="rm-lbl" data-es="Clientes Objetivo" data-en="Target Clients">Clientes Objetivo</div></div>
+            <div><div class="rm-val amber" id="rm-channel">—</div><div class="rm-lbl" data-es="Canal" data-en="Channel">Canal</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scroll-indicator" id="scroll-indicator" onclick="window.scrollBy({top:400,behavior:'smooth'})">
+  <div class="scroll-indicator-label" id="scroll-label" data-es="Scroll para ver más" data-en="Scroll for more">Scroll para ver más</div>
+  <div class="scroll-indicator-arrow">
+    <svg viewBox="0 0 14 14"><polyline points="2,4 7,10 12,4"/></svg>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// LANGUAGE
+// ══════════════════════════════════════════════════════════
+let currentLang = 'es';
+
+const T = {
+  es: {
+    page_title: 'Motor IA · Flujo de Decisión en Tiempo Real',
+    page_subtitle: 'INVENTARIO → MODELOS ML → SEGMENTOS → ESTRATEGIA ÓPTIMA · Seleccioná un SKU para ver el motor en acción',
+    instruction: '↖ Hacé click en cualquier SKU para ver cómo el motor IA transforma la señal de inventario en una acción comercial precisa',
+    lbl_inventory: 'Señales de Inventario',
+    lbl_affected: 'Clusters de Sucursales Afectadas',
+    lbl_ai_engine: 'Motor de Inteligencia Artificial',
+    lbl_customer: 'Universo de Clientes',
+    idle_text: 'Los modelos están en espera.<br>Seleccioná un SKU para activar el flujo.',
+    scroll: 'Scroll para ver más',
+    select_sku: 'Seleccioná un SKU para ver los segmentos objetivo',
+    risk_critical: 'Crítico', risk_high: 'Alto Riesgo', risk_medium: 'Riesgo Medio',
+    excess_prob: 'Probabilidad de Exceso',
+    excess: 'Exceso', value: 'Valor', expires: 'Vence',
+    match: 'Match',
+    stores_match_singular: 'sucursal',
+    stores_match_plural: 'sucursales',
+    result_label: '✓ Acción Recomendada por IA',
+    coc_label: 'RETORNO CASH/CASH',
+    detail_template: '{excess} unidades en exceso · {clients} clientes objetivo identificados · Canal: {channel}',
+  },
+  en: {
+    page_title: 'AI Engine · Real-Time Decision Flow',
+    page_subtitle: 'INVENTORY → ML MODELS → SEGMENTS → OPTIMAL STRATEGY · Select a SKU to see the engine in action',
+    instruction: '↖ Click any SKU to see how the AI engine transforms an inventory signal into a precise commercial action',
+    lbl_inventory: 'Inventory Signals',
+    lbl_affected: 'Affected Branch Clusters',
+    lbl_ai_engine: 'Artificial Intelligence Engine',
+    lbl_customer: 'Customer Universe',
+    idle_text: 'Models are on standby.<br>Select a SKU to activate the flow.',
+    scroll: 'Scroll for more',
+    select_sku: 'Select a SKU to see target segments',
+    risk_critical: 'Critical', risk_high: 'High Risk', risk_medium: 'Medium Risk',
+    excess_prob: 'Overstock Probability',
+    excess: 'Excess', value: 'Value', expires: 'Expires',
+    match: 'Match',
+    stores_match_singular: 'branch',
+    stores_match_plural: 'branches',
+    result_label: '✓ AI Recommended Action',
+    coc_label: 'CASH/CASH RETURN',
+    detail_template: '{excess} excess units · {clients} target clients identified · Channel: {channel}',
+  }
+};
+
+function t(key) { return T[currentLang][key] || T['es'][key] || key; }
+
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-es').classList.toggle('active', lang === 'es');
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  document.documentElement.lang = lang === 'es' ? 'es-AR' : 'en';
+  // Static elements
+  document.querySelectorAll('[data-es]').forEach(el => {
+    el.textContent = lang === 'es' ? el.dataset.es : el.dataset.en;
+  });
+  // Page-level text
+  document.getElementById('page-title').textContent = t('page_title');
+  document.getElementById('page-subtitle').textContent = t('page_subtitle');
+  document.getElementById('instruction').textContent = t('instruction');
+  document.getElementById('lbl-inventory').textContent = t('lbl_inventory');
+  document.getElementById('lbl-affected-clusters').textContent = t('lbl_affected');
+  document.getElementById('lbl-ai-engine').textContent = t('lbl_ai_engine');
+  document.getElementById('lbl-customer-universe').textContent = t('lbl_customer');
+  document.getElementById('idle-hint-text').innerHTML = t('idle_text');
+  document.getElementById('scroll-label').textContent = t('scroll');
+  // Re-render dynamic content
+  renderSkuList();
+  renderStoreClusters();
+  renderSegmentList(activeSkuId);
+  // Re-render result card if active
+  if (activeSkuId) {
+    const sku = SKUS.find(s => s.id === activeSkuId);
+    if (sku) updateResultCardText(sku);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════
+const SKUS = [
+  {
+    id:'s1',
+    name_es:'Queso Brie', name_en:'Brie Cheese',
+    category_es:'Lácteos · SKU 064', category_en:'Dairy · SKU 064',
+    overstockProb:91, units:23, value:186400, days:2, excessUnits:18,
+    color:'var(--red)', risk:'critical', store:'Mendoza Centro',
+    storeClusterMatch:['premium-touristic','mid-urban'],
+    customerClusterMatch:['gastro-premium','cultura-local','exploradores'],
+    strategy_es:'Receta Chef 40%', strategy_en:'Chef Recipe 40%',
+    channel:'Email + WhatsApp', cocReturn:124.3, recoveryValue:134200, targetClients:1068,
+    node2:{stores:3, archetype_es:'Premium Turístico', archetype_en:'Premium Touristic', income_es:'Alta', income_en:'High'},
+    node3:{scored:'1,890', auc:'0.89', top_es:'Gastronómicos', top_en:'Gastronomy'},
+    node4:{segment_es:'Turistas Gastro.', segment_en:'Gastro Tourists', reach:'1,068'}
+  },
+  {
+    id:'s2',
+    name_es:'Salmón Fresco', name_en:'Fresh Salmon',
+    category_es:'Pescados · SKU 041', category_en:'Seafood · SKU 041',
+    overstockProb:84, units:41, value:312800, days:3, excessUnits:29,
+    color:'var(--amber)', risk:'high', store:'San Isidro',
+    storeClusterMatch:['premium-suburban','premium-touristic'],
+    customerClusterMatch:['familias-premium','gastro-premium'],
+    strategy_es:'Flash 30%', strategy_en:'Flash 30%',
+    channel:'Push + Email', cocReturn:108.7, recoveryValue:225000, targetClients:2343,
+    node2:{stores:2, archetype_es:'Premium Familiar', archetype_en:'Premium Family', income_es:'Alta', income_en:'High'},
+    node3:{scored:'3,245', auc:'0.87', top_es:'Familias Premium', top_en:'Premium Families'},
+    node4:{segment_es:'Familias Premium', segment_en:'Premium Families', reach:'2,343'}
+  },
+  {
+    id:'s3',
+    name_es:'Palta Hass', name_en:'Hass Avocado',
+    category_es:'Frutas · SKU 004', category_en:'Produce · SKU 004',
+    overstockProb:76, units:67, value:94600, days:4, excessUnits:44,
+    color:'var(--amber)', risk:'high', store:'Buenos Aires Centro',
+    storeClusterMatch:['mid-urban','young-professional'],
+    customerClusterMatch:['ejecutivos-lunch','millennials-saludables','estudiantes'],
+    strategy_es:'Receta Chef 40%', strategy_en:'Chef Recipe 40%',
+    channel:'App + WhatsApp', cocReturn:87.4, recoveryValue:71000, targetClients:1097,
+    node2:{stores:2, archetype_es:'Urbano Compacto', archetype_en:'Compact Urban', income_es:'Media-Alta', income_en:'Medium-High'},
+    node3:{scored:'1,890', auc:'0.84', top_es:'Ejecutivos Lunch', top_en:'Business Lunch'},
+    node4:{segment_es:'Ejecutivos + Millennials', segment_en:'Exec + Millennials', reach:'1,097'}
+  },
+  {
+    id:'s4',
+    name_es:'Langostinos', name_en:'King Prawns',
+    category_es:'Pescados · SKU 113', category_en:'Seafood · SKU 113',
+    overstockProb:80, units:35, value:241200, days:3, excessUnits:22,
+    color:'var(--amber)', risk:'high', store:'Mar del Plata',
+    storeClusterMatch:['coastal-seasonal','premium-touristic'],
+    customerClusterMatch:['veraneantes','familias-costeras','gastro-premium'],
+    strategy_es:'Flash 30%', strategy_en:'Flash 30%',
+    channel:'Push + In-store', cocReturn:94.1, recoveryValue:178400, targetClients:3343,
+    node2:{stores:1, archetype_es:'Costero Estacional', archetype_en:'Coastal Seasonal', income_es:'Media', income_en:'Medium'},
+    node3:{scored:'4,567', auc:'0.86', top_es:'Veraneantes', top_en:'Vacationers'},
+    node4:{segment_es:'Veraneantes + Familias', segment_en:'Vacationers + Families', reach:'3,343'}
+  },
+  {
+    id:'s5',
+    name_es:'Carne Picada', name_en:'Ground Beef',
+    category_es:'Carnes · SKU 031', category_en:'Meat · SKU 031',
+    overstockProb:72, units:89, value:78400, days:4, excessUnits:55,
+    color:'var(--blue)', risk:'medium', store:'Quilmes',
+    storeClusterMatch:['barrial','mid-urban'],
+    customerClusterMatch:['familias-ahorrativas','jubilados'],
+    strategy_es:'2x1 Especial', strategy_en:'BOGO Special',
+    channel:'In-store + App', cocReturn:68.9, recoveryValue:58200, targetClients:2086,
+    node2:{stores:2, archetype_es:'Barrial / Popular', archetype_en:'Neighborhood / Popular', income_es:'Media-Baja', income_en:'Medium-Low'},
+    node3:{scored:'2,845', auc:'0.82', top_es:'Fam. Ahorrativas', top_en:'Budget Families'},
+    node4:{segment_es:'Familias Ahorrativas', segment_en:'Budget Families', reach:'2,086'}
+  }
+];
+
+const STORE_CLUSTERS = [
+  { id:'premium-suburban', label:'Premium\nFamiliar', color:'#4a9eff', size:52, x:68, y:38, tooltip:'San Isidro · High income · 1,200m²' },
+  { id:'premium-touristic', label:'Premium\nTurístico', color:'#a78bfa', size:45, x:22, y:55, tooltip:'Mendoza + Mar del Plata' },
+  { id:'mid-urban', label:'Urbano\nCompacto', color:'#2dd4bf', size:40, x:75, y:72, tooltip:'CABA Centro · 450m²' },
+  { id:'barrial', label:'Barrial\nPopular', color:'#f59e0b', size:36, x:35, y:22, tooltip:'Quilmes · 680m²' },
+  { id:'young-professional', label:'Joven\nProfes.', color:'#00d68f', size:32, x:55, y:80, tooltip:'Córdoba · 580m²' },
+  { id:'coastal-seasonal', label:'Costero\nEstacional', color:'#E31E24', size:48, x:20, y:25, tooltip:'Mar del Plata · 890m²' },
+];
+
+const CUSTOMER_CLUSTERS = [
+  { id:'familias-premium', label:'Familias\nPremium', color:'#4a9eff', size:54, x:20, y:40, tooltip:'High ticket · Med frequency · High loyalty' },
+  { id:'gastro-premium', label:'Gastro\nPremium', color:'#a78bfa', size:44, x:68, y:22, tooltip:'Gourmet affinity · Product explorers' },
+  { id:'ejecutivos-lunch', label:'Ejecutivos\nLunch', color:'#2dd4bf', size:40, x:42, y:62, tooltip:'Quick purchase · Midday · High frequency' },
+  { id:'millennials-saludables', label:'Millennials\nSaludables', color:'#00d68f', size:38, x:78, y:65, tooltip:'Organic · Fit · Health-conscious' },
+  { id:'familias-ahorrativas', label:'Familias\nAhorrativas', color:'#f59e0b', size:50, x:55, y:40, tooltip:'Price-sensitive · High frequency · BOGO' },
+  { id:'veraneantes', label:'Vera-\nneantes', color:'#E31E24', size:46, x:28, y:75, tooltip:'Seasonal · High seasonal conversion' },
+  { id:'cultura-local', label:'Cultura\nLocal', color:'#a78bfa', size:34, x:72, y:45, tooltip:'Mendoza · Regional products' },
+  { id:'jubilados', label:'Jubilados', color:'#8888a0', size:30, x:18, y:20, tooltip:'Low frequency · Small portions · Discounts' },
+  { id:'estudiantes', label:'Estudi-\nantes', color:'#00d68f', size:36, x:85, y:80, tooltip:'Córdoba · High frequency · Price sensitive' },
+  { id:'exploradores', label:'Explo-\nradores', color:'#f97316', size:32, x:48, y:18, tooltip:'Early adopters · High LTV' },
+  { id:'familias-costeras', label:'Familias\nCosteras', color:'#E31E24', size:38, x:62, y:80, tooltip:'Mar del Plata · Local tradition' },
+];
+
+const SEGMENT_DETAILS = {
+  's1_es': [
+    { id:'gastro-premium', icon:'🍷', name:'Gastronómicos Premium', meta:'1,390 clientes · RFM A · $5.1K ticket', score:91 },
+    { id:'cultura-local', icon:'🏔️', name:'Cultura Local Mendoza', meta:'1,134 clientes · RFM B · $2.7K ticket', score:78 },
+    { id:'exploradores', icon:'🔍', name:'Exploradores de Producto', meta:'419 clientes · RFM A · $4.1K ticket', score:71 },
+  ],
+  's1_en': [
+    { id:'gastro-premium', icon:'🍷', name:'Premium Gastronomy', meta:'1,390 clients · RFM A · $5.1K basket', score:91 },
+    { id:'cultura-local', icon:'🏔️', name:'Local Culture Mendoza', meta:'1,134 clients · RFM B · $2.7K basket', score:78 },
+    { id:'exploradores', icon:'🔍', name:'Product Explorers', meta:'419 clients · RFM A · $4.1K basket', score:71 },
+  ],
+  's2_es': [
+    { id:'familias-premium', icon:'👨‍👩‍👧', name:'Familias Premium', meta:'1,856 clientes · RFM A · $7.2K ticket', score:88 },
+    { id:'gastro-premium', icon:'🍷', name:'Gastronómicos Premium', meta:'1,390 clientes · RFM A · $5.1K ticket', score:81 },
+  ],
+  's2_en': [
+    { id:'familias-premium', icon:'👨‍👩‍👧', name:'Premium Families', meta:'1,856 clients · RFM A · $7.2K basket', score:88 },
+    { id:'gastro-premium', icon:'🍷', name:'Premium Gastronomy', meta:'1,390 clients · RFM A · $5.1K basket', score:81 },
+  ],
+  's3_es': [
+    { id:'ejecutivos-lunch', icon:'💼', name:'Ejecutivos en Lunch', meta:'856 clientes · RFM B · $3.2K ticket', score:78 },
+    { id:'millennials-saludables', icon:'🥑', name:'Millennials Saludables', meta:'678 clientes · RFM B · $2.1K ticket', score:72 },
+    { id:'exploradores', icon:'🔍', name:'Exploradores de Producto', meta:'419 clientes · RFM A · $4.1K ticket', score:65 },
+  ],
+  's3_en': [
+    { id:'ejecutivos-lunch', icon:'💼', name:'Business Lunch Clients', meta:'856 clients · RFM B · $3.2K basket', score:78 },
+    { id:'millennials-saludables', icon:'🥑', name:'Health Millennials', meta:'678 clients · RFM B · $2.1K basket', score:72 },
+    { id:'exploradores', icon:'🔍', name:'Product Explorers', meta:'419 clients · RFM A · $4.1K basket', score:65 },
+  ],
+  's4_es': [
+    { id:'veraneantes', icon:'🏖️', name:'Veraneantes', meta:'2,856 clientes · RFM C · $3.6K ticket', score:86 },
+    { id:'familias-costeras', icon:'🐟', name:'Familias Marplatenses', meta:'1,711 clientes · RFM B · $2.2K ticket', score:72 },
+    { id:'gastro-premium', icon:'🍷', name:'Gastronómicos Premium', meta:'487 clientes · RFM A · $5.1K ticket', score:67 },
+  ],
+  's4_en': [
+    { id:'veraneantes', icon:'🏖️', name:'Vacationers', meta:'2,856 clients · RFM C · $3.6K basket', score:86 },
+    { id:'familias-costeras', icon:'🐟', name:'Local Coastal Families', meta:'1,711 clients · RFM B · $2.2K basket', score:72 },
+    { id:'gastro-premium', icon:'🍷', name:'Premium Gastronomy', meta:'487 clients · RFM A · $5.1K basket', score:67 },
+  ],
+  's5_es': [
+    { id:'familias-ahorrativas', icon:'🛒', name:'Familias Ahorrativas', meta:'1,845 clientes · RFM B · $2.2K ticket', score:82 },
+    { id:'jubilados', icon:'👴', name:'Jubilados', meta:'1,000 clientes · RFM C · $1.5K ticket', score:61 },
+  ],
+  's5_en': [
+    { id:'familias-ahorrativas', icon:'🛒', name:'Budget Families', meta:'1,845 clients · RFM B · $2.2K basket', score:82 },
+    { id:'jubilados', icon:'👴', name:'Seniors', meta:'1,000 clients · RFM C · $1.5K basket', score:61 },
+  ],
+};
+
+let activeSkuId = null;
+let timers = [];
+function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
+function clearAllTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+function init() {
+  renderSkuList();
+  renderStoreClusters();
+  renderStoreBubbles();
+  renderCustomerBubbles();
+  renderSegmentList(null);
+}
+
+function renderSkuList() {
+  const container = document.getElementById('sku-list');
+  container.innerHTML = SKUS.map(s => {
+    const riskLabel = { critical: t('risk_critical'), high: t('risk_high'), medium: t('risk_medium') }[s.risk];
+    const barColor = s.risk==='critical'?'var(--red)':s.risk==='high'?'var(--amber)':'var(--blue)';
+    const name = s[`name_${currentLang}`] || s.name_es;
+    const category = s[`category_${currentLang}`] || s.category_es;
+    return `
+    <div class="sku-card" id="sku-${s.id}" onclick="activateSku('${s.id}')">
+      <div class="sku-header">
+        <div>
+          <div class="sku-name">${name}</div>
+          <div class="sku-category">${category}</div>
+        </div>
+        <span class="risk-badge risk-${s.risk}">${riskLabel}</span>
+      </div>
+      <div class="sku-prob-row">
+        <div class="sku-prob-label">
+          <span>${t('excess_prob')}</span>
+          <span class="prob-val" style="color:${barColor}">${s.overstockProb}%</span>
+        </div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar" style="width:${s.overstockProb}%;background:${barColor};"></div>
+        </div>
+      </div>
+      <div class="sku-stats">
+        <div>
+          <div class="sku-stat-val" style="color:${barColor}">${s.excessUnits}u</div>
+          <div class="sku-stat-lbl">${t('excess')}</div>
+        </div>
+        <div>
+          <div class="sku-stat-val" style="color:var(--red)">$${(s.value/1000).toFixed(0)}K</div>
+          <div class="sku-stat-lbl">${t('value')}</div>
+        </div>
+        <div>
+          <div class="sku-stat-val">${s.days}d</div>
+          <div class="sku-stat-lbl">${t('expires')}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderStoreClusters() {
+  const colors = { 'premium-suburban':'#4a9eff','premium-touristic':'#a78bfa','mid-urban':'#2dd4bf','barrial':'#f59e0b','young-professional':'#00d68f','coastal-seasonal':'#E31E24' };
+  const labels_es = { 'premium-suburban':'Premium Familiar','premium-touristic':'Premium Turístico','mid-urban':'Urbano Compacto','barrial':'Barrial Popular','young-professional':'Joven Profesional','coastal-seasonal':'Costero Estacional' };
+  const labels_en = { 'premium-suburban':'Premium Family','premium-touristic':'Premium Touristic','mid-urban':'Compact Urban','barrial':'Neighborhood','young-professional':'Young Professional','coastal-seasonal':'Coastal Seasonal' };
+  const stores = { 'premium-suburban':'San Isidro · 1,200m²','premium-touristic':'Mendoza + Mar del Plata','mid-urban':'CABA Centro · 450m²','barrial':'Quilmes · 680m²','young-professional':'Córdoba · 580m²','coastal-seasonal':'Mar del Plata · 890m²' };
+  const icons = { 'premium-suburban':'🏡','premium-touristic':'🏔️','mid-urban':'🏢','barrial':'🏘️','young-professional':'🎓','coastal-seasonal':'🌊' };
+  const labels = currentLang === 'es' ? labels_es : labels_en;
+  const container = document.getElementById('store-cluster-rows');
+  container.innerHTML = Object.keys(labels).map(id => `
+    <div class="store-cluster-row" id="scrow-${id}">
+      <div class="sc-dot" id="scdot-${id}" style="background:${colors[id]}22;color:${colors[id]};">${icons[id]}</div>
+      <div class="sc-info">
+        <div class="sc-name">${labels[id]}</div>
+        <div class="sc-meta">${stores[id]}</div>
+      </div>
+      <div class="sc-match" id="scmatch-${id}" style="color:var(--text3);">—</div>
+    </div>`).join('');
+}
+
+function renderStoreBubbles() {
+  document.getElementById('store-bubble-area').innerHTML = STORE_CLUSTERS.map(c => `
+    <div class="bubble" id="sbubble-${c.id}"
+      style="width:${c.size}px;height:${c.size}px;left:calc(${c.x}% - ${c.size/2}px);top:calc(${c.y}% - ${c.size/2}px);background:${c.color}20;--match-color:${c.color};--match-glow:${c.color}40;"
+      title="${c.tooltip}">
+      <div class="bubble-label" style="color:${c.color};font-size:${c.size<38?'.5rem':'.55rem'};">${c.label}</div>
+    </div>`).join('');
+}
+
+function renderCustomerBubbles() {
+  document.getElementById('customer-bubble-area').innerHTML = CUSTOMER_CLUSTERS.map(c => `
+    <div class="bubble" id="cbubble-${c.id}"
+      style="width:${c.size}px;height:${c.size}px;left:calc(${c.x}% - ${c.size/2}px);top:calc(${c.y}% - ${c.size/2}px);background:${c.color}18;--match-color:${c.color};--match-glow:${c.color}40;"
+      title="${c.tooltip}">
+      <div class="bubble-label" style="color:${c.color};font-size:${c.size<36?'.5rem':'.55rem'};">${c.label}</div>
+    </div>`).join('');
+}
+
+function renderSegmentList(skuId) {
+  const list = document.getElementById('segment-list');
+  if (!skuId) {
+    list.innerHTML = `<div style="padding:.875rem;text-align:center;color:var(--text3);font-size:.75rem;font-family:var(--mono);">${t('select_sku')}</div>`;
+    return;
+  }
+  const key = `${skuId}_${currentLang}`;
+  const fallback = `${skuId}_es`;
+  const segs = SEGMENT_DETAILS[key] || SEGMENT_DETAILS[fallback] || [];
+  list.innerHTML = segs.map(s => `
+    <div class="segment-row matched" id="segrow-${s.id}">
+      <div class="segment-icon" style="background:var(--green-dim);">${s.icon}</div>
+      <div class="seg-body">
+        <div class="seg-name">${s.name}</div>
+        <div class="seg-meta">${s.meta}</div>
+      </div>
+      <div class="seg-match-score">${s.score}%</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIVATION
+// ══════════════════════════════════════════════════════════
+function activateSku(skuId) {
+  if (timers.length) clearAllTimers();
+  activeSkuId = skuId;
+  const sku = SKUS.find(s=>s.id===skuId);
+  resetAll();
+  document.querySelectorAll('.sku-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById(`sku-${skuId}`).classList.add('active');
+  document.getElementById('idle-hint').classList.add('hidden');
+  runAnimationSequence(sku);
+}
+
+function resetAll() {
+  [1,2,3,4,5].forEach(i => { document.getElementById(`node-${i}`).className = 'ml-node idle'; });
+  document.querySelectorAll('.bubble').forEach(b => b.classList.remove('matched'));
+  document.querySelectorAll('.store-cluster-row').forEach(r => r.classList.remove('lit'));
+  document.querySelectorAll('.sc-match').forEach(m => { m.textContent='—'; m.style.color='var(--text3)'; });
+  document.querySelectorAll('.sc-dot').forEach(d => d.style.boxShadow = 'none');
+  document.getElementById('result-card').classList.remove('show');
+  document.getElementById('flow-svg').innerHTML = '';
+  resetReadouts();
+}
+
+function resetReadouts() {
+  ['nr1-excess','nr1-days','nr1-prob','nr2-stores','nr2-archetype','nr2-income','nr3-scored','nr3-auc','nr3-top','nr4-segment','nr4-reach','nr5-strategy','nr5-coc'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = '—';
+  });
+}
+
+function runAnimationSequence(sku) {
+  const STEP = 520;
+  const L = currentLang;
+
+  later(() => activateNode(1), 100);
+  later(() => {
+    const dayLabel = L === 'es' ? `${sku.days} días` : `${sku.days} days`;
+    document.getElementById('nr1-excess').textContent = `${sku.excessUnits} u`;
+    document.getElementById('nr1-days').textContent = dayLabel;
+    document.getElementById('nr1-prob').textContent = `${sku.overstockProb}%`;
+  }, 400);
+
+  later(() => activateNode(2), STEP * 1.5);
+  later(() => {
+    const storeLabel = sku.node2.stores > 1
+      ? `${sku.node2.stores} ${t('stores_match_plural')}`
+      : `${sku.node2.stores} ${t('stores_match_singular')}`;
+    document.getElementById('nr2-stores').textContent = storeLabel;
+    document.getElementById('nr2-archetype').textContent = sku.node2[`archetype_${L}`] || sku.node2.archetype_es;
+    document.getElementById('nr2-income').textContent = sku.node2[`income_${L}`] || sku.node2.income_es;
+    sku.storeClusterMatch.forEach(cid => {
+      const row = document.getElementById(`scrow-${cid}`);
+      const match = document.getElementById(`scmatch-${cid}`);
+      const dot = document.getElementById(`scdot-${cid}`);
+      if (row) row.classList.add('lit');
+      if (match) { match.textContent = t('match'); match.style.color = 'var(--blue)'; }
+      if (dot) dot.style.boxShadow = '0 0 10px var(--blue)';
+      const bubble = document.getElementById(`sbubble-${cid}`);
+      if (bubble) bubble.classList.add('matched');
+    });
+  }, STEP * 1.5 + 300);
+
+  later(() => activateNode(3), STEP * 3);
+  later(() => {
+    document.getElementById('nr3-scored').textContent = sku.node3.scored;
+    document.getElementById('nr3-auc').textContent = sku.node3.auc;
+    document.getElementById('nr3-top').textContent = sku.node3[`top_${L}`] || sku.node3.top_es;
+    sku.customerClusterMatch.forEach(cid => {
+      const bubble = document.getElementById(`cbubble-${cid}`);
+      if (bubble) bubble.classList.add('matched');
+    });
+  }, STEP * 3 + 300);
+
+  later(() => activateNode(4), STEP * 4.5);
+  later(() => {
+    document.getElementById('nr4-segment').textContent = sku.node4[`segment_${L}`] || sku.node4.segment_es;
+    const reachLabel = L === 'es' ? `${sku.node4.reach} clientes` : `${sku.node4.reach} clients`;
+    document.getElementById('nr4-reach').textContent = reachLabel;
+    renderSegmentList(sku.id);
+  }, STEP * 4.5 + 300);
+
+  later(() => activateNode(5), STEP * 6);
+  later(() => {
+    animateCounter('nr5-coc', 0, sku.cocReturn, 800, v => `${v.toFixed(1)}%`);
+    document.getElementById('nr5-strategy').textContent = sku[`strategy_${L}`] || sku.strategy_es;
+  }, STEP * 6 + 200);
+
+  later(() => showResultCard(sku), STEP * 7.5);
+  later(() => drawPaths(), STEP * 1);
+}
+
+function activateNode(n) {
+  const node = document.getElementById(`node-${n}`);
+  node.className = 'ml-node active activating';
+  setTimeout(() => node.classList.remove('activating'), 350);
+}
+
+function animateCounter(elId, from, to, duration, formatter) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = formatter(from + (to - from) * eased);
+    if (t < 1) requestAnimationFrame(step);
+    else el.textContent = formatter(to);
+  }
+  requestAnimationFrame(step);
+}
+
+function updateResultCardText(sku) {
+  const L = currentLang;
+  const detailTpl = t('detail_template');
+  const detail = detailTpl
+    .replace('{excess}', sku.excessUnits)
+    .replace('{clients}', sku.targetClients.toLocaleString())
+    .replace('{channel}', sku.channel);
+  document.getElementById('result-detail').textContent = detail;
+  document.getElementById('result-strategy-name').textContent = sku[`strategy_${L}`] || sku.strategy_es;
+  document.getElementById('result-product-label').textContent = `${sku[`name_${L}`] || sku.name_es} · ${sku.store}`;
+}
+
+function showResultCard(sku) {
+  const L = currentLang;
+  document.getElementById('result-product-label').textContent = `${sku[`name_${L}`] || sku.name_es} · ${sku.store}`;
+  document.getElementById('result-coc-val').textContent = '0.0%';
+  animateCounter('result-coc-val', 0, sku.cocReturn, 900, v => `${v.toFixed(1)}%`);
+  updateResultCardText(sku);
+  document.getElementById('rm-recovery').textContent = `$${(sku.recoveryValue/1000).toFixed(0)}K`;
+  document.getElementById('rm-clients').textContent = sku.targetClients.toLocaleString();
+  document.getElementById('rm-channel').textContent = sku.channel;
+  document.getElementById('result-card').classList.add('show');
+}
+
+function drawPaths() {
+  const svg = document.getElementById('flow-svg');
+  const svgRect = svg.getBoundingClientRect();
+  const W = svgRect.width, H = svgRect.height;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const nodeEls = [1,2,3,4,5].map(i => document.getElementById(`node-${i}`));
+  const nodeRects = nodeEls.map(n => n.getBoundingClientRect());
+  const colors = ['var(--red)','var(--blue)','var(--purple)','var(--teal)','var(--amber)'];
+  for (let i = 0; i < 4; i++) {
+    const fr = nodeRects[i], to = nodeRects[i+1];
+    const x1 = fr.left - svgRect.left + fr.width/2, y1 = fr.top - svgRect.top + fr.height;
+    const x2 = to.left - svgRect.left + to.width/2, y2 = to.top - svgRect.top;
+    const cy = (y1+y2)/2;
+    const pathD = `M ${x1} ${y1} C ${x1} ${cy}, ${x2} ${cy}, ${x2} ${y2}`;
+    const len = Math.sqrt(Math.pow(x2-x1,2)+Math.pow(y2-y1,2))*1.2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',pathD); path.setAttribute('stroke',colors[i]);
+    path.setAttribute('stroke-width','1.5'); path.setAttribute('fill','none');
+    path.setAttribute('stroke-dasharray',len); path.setAttribute('stroke-dashoffset',len);
+    path.setAttribute('opacity','0.6');
+    svg.appendChild(path);
+    setTimeout(() => {
+      path.style.transition = 'stroke-dashoffset .55s ease-out, opacity .2s';
+      path.style.opacity = '0.7'; path.style.strokeDashoffset = '0';
+      spawnParticle(svgRect, x1, y1, x2, y2, colors[i], cy);
+    }, 520*(i+1.5)+200);
+  }
+}
+
+function spawnParticle(svgRect, x1, y1, x2, y2, color, cy) {
+  const svg = document.getElementById('flow-svg');
+  const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circle.setAttribute('r','4'); circle.setAttribute('fill',color);
+  circle.setAttribute('filter',`drop-shadow(0 0 4px ${color})`);
+  svg.appendChild(circle);
+  const dur = 600, start = performance.now();
+  function step(now) {
+    const t = Math.min((now-start)/dur,1);
+    const e = t<.5?2*t*t:-1+(4-2*t)*t;
+    const mt=1-e;
+    const bx=mt*mt*mt*x1+3*mt*mt*e*x1+3*mt*e*e*x2+e*e*e*x2;
+    const by=mt*mt*mt*y1+3*mt*mt*e*cy+3*mt*e*e*cy+e*e*e*y2;
+    circle.setAttribute('cx',bx); circle.setAttribute('cy',by);
+    circle.setAttribute('opacity',t<.1?t*10:t>.85?(1-t)/.15:1);
+    if(t<1) requestAnimationFrame(step); else svg.removeChild(circle);
+  }
+  requestAnimationFrame(step);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  init();
+  const indicator = document.getElementById('scroll-indicator');
+  function updateScrollIndicator() {
+    const scrollable = (document.documentElement.scrollHeight - window.innerHeight) > 60;
+    const nearBottom = (window.scrollY + window.innerHeight) >= (document.documentElement.scrollHeight - 80);
+    indicator.classList.toggle('hidden', !scrollable || nearBottom);
+  }
+  window.addEventListener('scroll', updateScrollIndicator, { passive: true });
+  setTimeout(updateScrollIndicator, 300);
+  setTimeout(() => activateSku('s1'), 900);
+});
+</script>
+</body>
+</html>
